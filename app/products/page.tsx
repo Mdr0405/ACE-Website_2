@@ -233,7 +233,7 @@ export default function ProductsPage() {
               Want to build and ship products like these with us?
             </p>
             <Link
-              href="/recruitment"
+              href="events/recruitment"
               className="group mt-4 inline-flex h-12 w-full items-center justify-between gap-6 border border-foreground/25 bg-background px-5 text-sm font-semibold text-foreground transition-colors duration-300 hover:border-primary hover:bg-primary hover:text-primary-foreground"
             >
               <span>Recruitment</span>
