@@ -32,7 +32,7 @@ const domains = [
   },
   {
     title: "IOT & Embedded Systems",
-    imageUrl: "/images/Clusters/Iot.png",
+    imageUrl: "/images/Clusters/Iot1.png",
     cluster: "IoT",
   },
   {
@@ -42,7 +42,7 @@ const domains = [
   },
   {
     title: "Competitive Programming",
-    imageUrl: "/images/Clusters/CP.png",
+    imageUrl: "/images/Clusters/CP1.png",
     cluster: "Competitive Programming",
   },
   {

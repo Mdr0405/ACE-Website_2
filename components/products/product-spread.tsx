@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Maximize2, Volume2, X } from "lucide-react";
 import type { Product } from "@/lib/products";
 import { cn } from "@/lib/utils";
+
+const isVideoSlide = (src: string) => /\.(mp4|webm|mov|m4v|ogg)(\?.*)?$/i.test(src);
 
 const asOf = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
@@ -43,15 +45,51 @@ export function ProductSpread({
 
   const [activeSlide, setActiveSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [isPromoOpen, setIsPromoOpen] = useState(false);
+  const videoRefs = useRef<Record<number, HTMLVideoElement | null>>({});
+  const promoPreviewRef = useRef<HTMLVideoElement | null>(null);
 
-  // CHANGED: Cycle to the next image every 2 seconds (2000ms) unless hovered
+  const currentIsVideo = isVideoSlide(slides[activeSlide] ?? "");
+
+  // Cycle to the next image every 2 seconds (2000ms) unless hovered or playing a video slide
   useEffect(() => {
-    if (slides.length <= 1 || isPaused) return;
+    if (slides.length <= 1 || isPaused || currentIsVideo) return;
     const timer = setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % slides.length);
     }, 2000);
     return () => clearInterval(timer);
-  }, [slides.length, isPaused]);
+  }, [slides.length, isPaused, currentIsVideo]);
+
+  // Play active video slide from the start and pause inactive ones
+  useEffect(() => {
+    Object.entries(videoRefs.current).forEach(([idxStr, video]) => {
+      if (!video) return;
+      if (Number(idxStr) === activeSlide) {
+        video.currentTime = 0;
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    });
+  }, [activeSlide]);
+
+  // Pause inline muted promo preview while lightbox modal is open, and support Escape to close
+  useEffect(() => {
+    const preview = promoPreviewRef.current;
+    if (preview) {
+      if (isPromoOpen) {
+        preview.pause();
+      } else {
+        preview.play().catch(() => {});
+      }
+    }
+    if (!isPromoOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsPromoOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isPromoOpen]);
 
   return (
     <article id={id} aria-labelledby={`${id}-name`} className="scroll-mt-24">
@@ -199,20 +237,46 @@ export function ProductSpread({
                 </span>
               </div>
               <div className="relative h-56 w-full overflow-hidden bg-zinc-900 sm:h-64">
-                {slides.map((src, idx) => (
-                  <img
-                    key={src}
-                    src={src}
-                    alt={`${product.name} preview ${idx + 1}`}
-                    loading={idx === 0 ? "eager" : "lazy"}
-                    className={cn(
-                      "absolute inset-0 size-full object-cover transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
-                      idx === activeSlide
-                        ? "scale-100 opacity-100"
-                        : "pointer-events-none scale-[1.03] opacity-0"
-                    )}
-                  />
-                ))}
+                {slides.map((src, idx) =>
+                  isVideoSlide(src) ? (
+                    <video
+                      key={src}
+                      ref={(el) => {
+                        videoRefs.current[idx] = el;
+                      }}
+                      src={src}
+                      muted
+                      playsInline
+                      controls
+                      preload="metadata"
+                      onEnded={() => {
+                        if (slides.length > 1) {
+                          setActiveSlide((prev) => (prev + 1) % slides.length);
+                        }
+                      }}
+                      aria-label={`${product.name} preview video ${idx + 1}`}
+                      className={cn(
+                        "absolute inset-0 size-full object-cover transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                        idx === activeSlide
+                          ? "scale-100 opacity-100"
+                          : "pointer-events-none scale-[1.03] opacity-0"
+                      )}
+                    />
+                  ) : (
+                    <img
+                      key={src}
+                      src={src}
+                      alt={`${product.name} preview ${idx + 1}`}
+                      loading={idx === 0 ? "eager" : "lazy"}
+                      className={cn(
+                        "absolute inset-0 size-full object-cover transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                        idx === activeSlide
+                          ? "scale-100 opacity-100"
+                          : "pointer-events-none scale-[1.03] opacity-0"
+                      )}
+                    />
+                  )
+                )}
               </div>
             </div>
           </figure>
@@ -250,6 +314,141 @@ export function ProductSpread({
           </dl>
         </div>
       </section>
+
+      {/* Team members */}
+      {product.team && product.team.length > 0 && (
+        <div className="mx-auto mt-16 max-w-[1600px] px-5 sm:mt-20 sm:px-8">
+          <div className="grid gap-8 border-t border-foreground/20 pt-10 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <span className="label text-muted-foreground">Built by</span>
+              <h3 className="mt-2 font-display text-[clamp(2.25rem,4.4vw,3.75rem)] leading-none">
+                Web Development<br />Team
+              </h3>
+              <p className="mt-4 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                ✦ Special mentions
+              </p>
+            </div>
+            <ul className="flex flex-wrap gap-3 lg:col-span-8 lg:self-center">
+              {product.team.map((member) => (
+                <li key={member.name}>
+                  <div className="group flex items-center gap-3 border border-foreground/20 bg-zinc-950/60 px-4 py-3 transition-colors duration-300 hover:border-primary/60 hover:bg-zinc-900">
+                    {member.photo ? (
+                      <img
+                        src={member.photo}
+                        alt={member.name}
+                        className="size-8 rounded-full object-cover ring-1 ring-foreground/20"
+                      />
+                    ) : (
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-foreground/20 bg-foreground/10 font-mono text-xs font-semibold uppercase text-foreground/70 transition-colors group-hover:border-primary/40 group-hover:text-primary">
+                        {member.name
+                          .split(" ")
+                          .map((w) => w[0])
+                          .slice(0, 2)
+                          .join("")}
+                      </span>
+                    )}
+                    <div>
+                      <p className="text-sm font-semibold leading-tight text-foreground">{member.name}</p>
+                      {member.role && (
+                        <p className="mt-0.5 text-xs text-muted-foreground">{member.role}</p>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {/* Promo video (separate from carousel; click to zoom with sound) */}
+      {product.videoSrc && (
+        <div className="mx-auto mt-16 max-w-[1600px] px-5 sm:mt-20 sm:px-8">
+          <div className="grid gap-8 border-t border-foreground/20 pt-10 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <span className="label text-muted-foreground">Promo</span>
+              <h3 className="mt-2 font-display text-[clamp(2.25rem,4.4vw,3.75rem)] leading-none">
+                Watch it<br />in action
+              </h3>
+              <p className="mt-4 max-w-[30ch] text-sm leading-relaxed text-muted-foreground">
+                Muted preview — click the video to expand with sound.
+              </p>
+            </div>
+            <div className="lg:col-span-8">
+              <button
+                type="button"
+                onClick={() => setIsPromoOpen(true)}
+                aria-label={`Open ${product.name} promo video with sound`}
+                className="group block w-full max-w-xl cursor-pointer overflow-hidden border border-foreground bg-zinc-950 text-left transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring"
+              >
+                <div className="flex items-center justify-between border-b border-foreground/20 px-3.5 py-2">
+                  <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground transition-colors group-hover:text-primary">
+                    <Volume2 className="size-3.5" />
+                    <span>Click for sound & zoom</span>
+                  </span>
+                  <Maximize2 className="size-3.5 text-muted-foreground transition-transform duration-300 group-hover:scale-110 group-hover:text-primary" />
+                </div>
+                <div className="relative h-64 w-full overflow-hidden bg-black sm:h-80">
+                  <video
+                    ref={promoPreviewRef}
+                    src={product.videoSrc}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="metadata"
+                    className="size-full object-contain transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
+                  />
+                  <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 border border-foreground/25 bg-zinc-950/85 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-foreground backdrop-blur-sm transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
+                    <Volume2 className="size-3.5" />
+                    <span>Expand</span>
+                  </span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {isPromoOpen && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${product.name} promo video`}
+              onClick={() => setIsPromoOpen(false)}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm sm:p-8"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="relative flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden border border-foreground/30 bg-zinc-950 shadow-2xl"
+              >
+                <div className="flex items-center justify-between border-b border-foreground/20 px-4 py-3">
+                  <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                    {product.name} · Promo
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsPromoOpen(false)}
+                    aria-label="Close video"
+                    className="inline-flex items-center gap-1.5 border border-foreground/25 px-3 py-1 font-mono text-xs uppercase tracking-wider text-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                  >
+                    <span>Close</span>
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+                <div className="flex items-center justify-center bg-black p-2 sm:p-4">
+                  <video
+                    src={product.videoSrc}
+                    autoPlay
+                    controls
+                    playsInline
+                    className="max-h-[78vh] w-auto max-w-full object-contain"
+                    aria-label={`${product.name} promo video with sound`}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* The facts */}
       <div className="mx-auto mt-16 grid max-w-[1600px] gap-8 px-5 sm:mt-20 sm:px-8 lg:grid-cols-12">

@@ -114,14 +114,14 @@ export const clusters: Cluster[] = [
        
     },
     {
-        imageUrl: '/images/Clusters/Iot.png',
+        imageUrl: '/images/Clusters/Iot1.png',
         title: 'IOT & Embedded Systems',
         description:
             'Members of this sub-cluster will explore the integration of hardware and software to build smart, connected systems. They will work on real-time data collection, sensor-based automation, and networked devices.',
       
     },
     {
-        imageUrl: '/images/Clusters/CP.png',
+        imageUrl: '/images/Clusters/CP1.png',
         title: 'Competitive Programming',
         description:
             'Members will engage in competitive programming, solving complex problems and participating in coding competitions. This sub-cluster aims to enhance problem-solving skills and algorithmic thinking.',
