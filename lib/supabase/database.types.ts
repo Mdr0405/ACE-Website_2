@@ -45,6 +45,45 @@ export type Database = {
         }
         Relationships: []
       }
+      core_members: {
+        Row: {
+          batch: string
+          created_at: string
+          display_order: number
+          id: string
+          instagram_id: string | null
+          is_current: boolean
+          linkedin_url: string
+          name: string
+          photo: string | null
+          role: string | null
+        }
+        Insert: {
+          batch: string
+          created_at?: string
+          display_order?: number
+          id?: string
+          instagram_id?: string | null
+          is_current?: boolean
+          linkedin_url: string
+          name: string
+          photo?: string | null
+          role?: string | null
+        }
+        Update: {
+          batch?: string
+          created_at?: string
+          display_order?: number
+          id?: string
+          instagram_id?: string | null
+          is_current?: boolean
+          linkedin_url?: string
+          name?: string
+          photo?: string | null
+          role?: string | null
+        }
+        Relationships: []
+      }
       ContactMessage: {
         Row: {
           createdAt: string

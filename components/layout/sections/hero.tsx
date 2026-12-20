@@ -159,6 +159,26 @@ export const HeroSection = () => {
             <ArrowUpRight className="size-5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </Link>
         </div>
+        <div
+          data-hero-fade
+          style={{ ["--d" as string]: ".78s" }}
+          className="mt-4 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row"
+        >
+          <a
+            href="#team"
+            className="group inline-flex h-10 items-center justify-center gap-2.5 border border-border bg-background/70 px-4 text-xs font-semibold uppercase tracking-wider text-foreground transition-colors duration-300 hover:border-primary hover:text-primary"
+          >
+            <span>Core members section</span>
+            <ArrowDownRight className="size-3.5 transition-transform duration-300 group-hover:translate-y-0.5" />
+          </a>
+          <Link
+            href="/core-members"
+            className="group inline-flex h-10 items-center justify-center gap-2.5 border border-border bg-background/70 px-4 text-xs font-semibold uppercase tracking-wider text-foreground transition-colors duration-300 hover:border-primary hover:bg-primary hover:text-primary-foreground"
+          >
+            <span>All core members</span>
+            <ArrowUpRight className="size-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          </Link>
+        </div>
       </div>
 
       <div

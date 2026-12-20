@@ -5,6 +5,7 @@ import { FooterWordmark } from "@/components/layout/footer-wordmark";
 
 const site = [
   { href: "/clusters", label: "Clusters" },
+  { href: "/core-members", label: "Core Members" },
   { href: "/events", label: "Events" },
   { href: "/events/upcoming", label: "Upcoming" },
   { href: "/products", label: "Products" },
