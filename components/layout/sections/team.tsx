@@ -18,7 +18,7 @@ export const TeamSection = () => {
           </h2>
           <div data-fade className="flex flex-col items-start gap-5 lg:col-span-4 lg:col-start-9 lg:self-end">
             <p className="max-w-md text-lg leading-relaxed text-muted-foreground">
-              The office bearers who run the club, and the people to talk to about anything ACE.
+              The office bearers who run the club, and the people to talk to anything about ACE.
             </p>
             <Link
               href="/core-members"

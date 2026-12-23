@@ -42,8 +42,8 @@ export default function CoreMembersClientView({
         title="Core Members"
         description={
           totalMembers > 0
-            ? `${totalMembers} board members across ${yearRangeLabel} — portraits and profiles loaded live from Supabase.`
-            : `Board members archive across ${yearRangeLabel}. Portraits and social links load live from Supabase.`
+            ? `${totalMembers} board members across ${yearRangeLabel} — portraits and profiles`
+            : `Board members archive across ${yearRangeLabel}. Portraits and social links`
         }
       />
 
