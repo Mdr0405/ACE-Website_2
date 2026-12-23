@@ -60,8 +60,8 @@ export default function ClusterHeadsClientView({
         title="Cluster Heads"
         description={
           totalHeads > 0
-            ? `${totalHeads} leaders across all ${groups.length} ACE clusters — retrieved live from Supabase.`
-            : `Leadership directory across all ${groups.length} ACE clusters.`
+            ? `${totalHeads} leaders across all ${groups.length} ACE clusters`
+            : `Leadership directory across all ${groups.length} ACE clusters`
         }
       />
 

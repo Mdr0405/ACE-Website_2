@@ -100,7 +100,7 @@ export default function ClustersClientView({
 
       <div className="mb-12 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
         <p className="label text-muted-foreground">
-          {clusters.length} clusters · live heads from Supabase
+          {clusters.length} clusters
         </p>
         <Link
           href="/clusters/heads"
