@@ -8,12 +8,13 @@ import { toast } from 'sonner';
 import { ArrowLeft, ImagePlus, Loader2, X } from 'lucide-react';
 import { useAuth } from '@/components/context/AuthContext';
 import type { Tables, TablesInsert } from '@/lib/supabase/database.types';
-import { EVENT_STATUS_NAME, EVENT_TYPE_NAME, TEAM_SIZE_OPTIONS, participationLabel, posterUrl } from '@/lib/event-display';
+import { EVENT_STATUS_NAME, EVENT_TYPE_NAME, TEAM_SIZE_OPTIONS, eventImageUrl, participationLabel, posterUrl } from '@/lib/event-display';
 import { EVENT_CLUSTERS, resolveEventCluster, type AdminCluster, type EventCluster } from '@/lib/admin-clusters';
 import { cn } from '@/lib/utils';
 
 type Event = Tables<'Event'>;
 type Mode = 'INDIVIDUAL' | 'TEAM';
+type ArchiveItem = { id: string; path?: string; file?: File; preview: string };
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
 /** ISO → "YYYY-MM-DDTHH:mm" wall time in IST, for <input type="datetime-local">. */
@@ -55,6 +56,13 @@ export default function EventEditor({ event, adminCluster, registrationCount = 0
   const [imgPath, setImgPath] = useState<string | null>(event?.imgUrl ?? null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [archiveItems, setArchiveItems] = useState<ArchiveItem[]>(() =>
+    (event?.archiveImages ?? []).map((p, idx) => ({
+      id: `existing-${idx}-${p}`,
+      path: p,
+      preview: eventImageUrl(p) ?? p,
+    }))
+  );
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -86,6 +94,35 @@ export default function EventEditor({ event, adminCluster, registrationCount = 0
     setPreview(URL.createObjectURL(f));
   }
 
+  function pickArchiveFiles(files: FileList | null) {
+    if (!files?.length) return;
+    const added: ArchiveItem[] = [];
+    for (const f of Array.from(files)) {
+      if (!f.type.startsWith('image/')) {
+        toast.error(`${f.name}: choose an image file (PNG, JPG or WebP).`);
+        continue;
+      }
+      if (f.size > MAX_POSTER_BYTES) {
+        toast.error(`${f.name} is over 5 MB. Export a smaller one.`);
+        continue;
+      }
+      added.push({
+        id: `new-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        file: f,
+        preview: URL.createObjectURL(f),
+      });
+    }
+    if (added.length) setArchiveItems((prev) => [...prev, ...added]);
+  }
+
+  function removeArchiveItem(id: string) {
+    setArchiveItems((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target?.file) URL.revokeObjectURL(target.preview);
+      return prev.filter((item) => item.id !== id);
+    });
+  }
+
   function toggleSize(n: number) {
     setTeamSizes((s) => (s.includes(n) ? s.filter((x) => x !== n) : [...s, n].sort()));
   }
@@ -101,14 +138,29 @@ export default function EventEditor({ event, adminCluster, registrationCount = 0
     }
     setSaving(true);
     try {
+      const slug = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'event';
       let img = imgPath;
       if (file) {
         const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const slug = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'event';
         const path = `${Date.now()}-${slug}.${ext}`;
         const { error: upErr } = await supabase.storage.from('event-images').upload(path, file, { contentType: file.type, upsert: false });
         if (upErr) throw new Error(`Poster upload failed: ${upErr.message}`);
         img = path;
+      }
+
+      const archivePaths: string[] = [];
+      for (const [idx, item] of archiveItems.entries()) {
+        if (item.path) {
+          archivePaths.push(item.path);
+        } else if (item.file) {
+          const ext = (item.file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const path = `archive/${Date.now()}-${idx}-${slug}.${ext}`;
+          const { error: upErr } = await supabase.storage
+            .from('event-images')
+            .upload(path, item.file, { contentType: item.file.type, upsert: false });
+          if (upErr) throw new Error(`Archive photo upload failed: ${upErr.message}`);
+          archivePaths.push(path);
+        }
       }
 
       const payload: TablesInsert<'Event'> = {
@@ -121,6 +173,7 @@ export default function EventEditor({ event, adminCluster, registrationCount = 0
         location: location.trim(),
         description: description.trim(),
         imgUrl: img,
+        archiveImages: archivePaths,
         maxCapacity: capacity ? Number(capacity) : null,
         isFeeRequired: paidEvent,
         registrationFee: paidEvent ? Number(fee) : 0,
@@ -132,6 +185,9 @@ export default function EventEditor({ event, adminCluster, registrationCount = 0
         ? await supabase.from('Event').update(payload).eq('id', event!.id).select('id').single()
         : await supabase.from('Event').insert(payload).select('id').single();
       if (dbErr) {
+        if (/archiveImages/.test(dbErr.message)) {
+          throw new Error('The event archive images database migration has not been applied yet.');
+        }
         if (/Cluster/.test(dbErr.message)) {
           throw new Error('The event cluster database migration has not been applied yet.');
         }
@@ -245,6 +301,49 @@ export default function EventEditor({ event, adminCluster, registrationCount = 0
             )}
             <p className="mt-3 max-w-[44ch] text-sm text-muted-foreground">Portrait (4:5) reads best on phones. PNG, JPG or WebP, up to 5 MB.</p>
           </div>
+        </div>
+      </Section>
+
+      <Section title="Event Archive">
+        <div>
+          <label className="inline-flex h-11 cursor-pointer items-center gap-2 border border-foreground/25 px-4 text-sm font-semibold transition-colors hover:bg-foreground hover:text-background has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring">
+            <ImagePlus className="size-4" /> Add archive photos
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              multiple
+              className="sr-only"
+              onChange={(e) => {
+                pickArchiveFiles(e.target.files);
+                e.currentTarget.value = '';
+              }}
+            />
+          </label>
+          <p className="mt-3 max-w-[52ch] text-sm text-muted-foreground">
+            Photos shown in the Event Archive carousel on the event page. Landscape (16:9) reads best. PNG, JPG or WebP, up to 5 MB each.
+          </p>
+
+          {archiveItems.length > 0 && (
+            <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+              {archiveItems.map((item, idx) => (
+                <li key={item.id} className="group relative aspect-[16/9] overflow-hidden border border-foreground/20 bg-muted">
+                  <img
+                    src={item.preview}
+                    alt={`Archive photo ${idx + 1}`}
+                    className="size-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Remove archive photo ${idx + 1}`}
+                    onClick={() => removeArchiveItem(item.id)}
+                    className="absolute right-1.5 top-1.5 inline-flex size-7 items-center justify-center border border-foreground/25 bg-background/85 text-foreground transition-colors hover:bg-foreground hover:text-background"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </Section>
 

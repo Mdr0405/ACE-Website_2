@@ -8,8 +8,9 @@ import { Loader } from '@/components/ui/loader';
 import type { Tables } from '@/lib/supabase/database.types';
 import { createClient } from '@/lib/supabase/client';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { participationLabel } from '@/lib/event-display';
+import { participationLabel, eventImageUrl } from '@/lib/event-display';
 import { fetchTeamMemberships } from '@/lib/team-membership';
+import { EventArchiveCarousel } from '@/components/events/EventArchiveCarousel';
 
 export type ParticipantWithPoints = Tables<'PublicUserProfile'> & {
   points: number | null;
@@ -148,6 +149,9 @@ export default function EventDetailClient({ initialEvent, initialParticipants, e
       ? event.imgUrl
       : supabaseClient.storage.from('event-images').getPublicUrl(event.imgUrl).data.publicUrl
     : null;
+  const archiveUrls = (event.archiveImages ?? [])
+    .map((img) => eventImageUrl(img))
+    .filter((url): url is string => Boolean(url));
   const typeName = ({ CONTEST: "Contest", WORKSHOP: "Workshop", TALK: "Talk" } as Record<string, string>)[event.type] ?? event.type;
   const statusName = ({ OPEN: "Open for registration", CLOSED: "Registration closed", DONE: "Completed", CANCELLED: "Cancelled" } as Record<string, string>)[event.status] ?? event.status;
 
@@ -218,6 +222,7 @@ export default function EventDetailClient({ initialEvent, initialParticipants, e
         </div>
       </div>
 
+      <EventArchiveCarousel eventName={event.name.trim()} images={archiveUrls} />
     </div>
   );
 }

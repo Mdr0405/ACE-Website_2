@@ -110,6 +110,7 @@ export type Database = {
       }
       Event: {
         Row: {
+          archiveImages: string[]
           Cluster: string | null
           currentRegistrations: number | null
           description: string
@@ -129,6 +130,7 @@ export type Database = {
           type: Database["public"]["Enums"]["EventType"]
         }
         Insert: {
+          archiveImages?: string[]
           Cluster?: string | null
           currentRegistrations?: number | null
           description: string
@@ -148,6 +150,7 @@ export type Database = {
           type: Database["public"]["Enums"]["EventType"]
         }
         Update: {
+          archiveImages?: string[]
           Cluster?: string | null
           currentRegistrations?: number | null
           description?: string
@@ -341,11 +344,13 @@ export type Database = {
           userId: string
         }
         Insert: {
+          archiveImages?: string[]
           Cluster?: string | null
           isAdmin?: boolean
           userId: string
         }
         Update: {
+          archiveImages?: string[]
           Cluster?: string | null
           isAdmin?: boolean
           userId?: string

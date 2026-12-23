@@ -51,10 +51,17 @@ export function formatStamp(iso: string): string {
   return `${parts.day} ${parts.month}, ${parts.hour}:${parts.minute}`;
 }
 
+export function eventImageUrl(
+  pathOrUrl: string | null | undefined,
+  supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+): string | null {
+  if (!pathOrUrl) return null;
+  if (/^https?:\/\//.test(pathOrUrl)) return pathOrUrl;
+  return `${supabaseUrl}/storage/v1/object/public/event-images/${pathOrUrl.replace(/^\/+/, '')}`;
+}
+
 export function posterUrl(event: EventLike, supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL): string | null {
-  if (!event.imgUrl) return null;
-  if (/^https?:\/\//.test(event.imgUrl)) return event.imgUrl;
-  return `${supabaseUrl}/storage/v1/object/public/event-images/${event.imgUrl.replace(/^\/+/, '')}`;
+  return eventImageUrl(event.imgUrl, supabaseUrl);
 }
 
 export function feeOf(event: Pick<Tables<'Event'>, 'isFeeRequired' | 'registrationFee'>): number {
