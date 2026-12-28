@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { HeadCard } from "@/components/clusters/HeadCard";
 import type { ClusterWithHeads } from "@/lib/services/cluster-heads";
+import { expandBatches } from "@/lib/batch-utils";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -29,7 +30,9 @@ export default function ClusterHeadsClientView({
     const set = new Set<string>();
     for (const g of groups) {
       for (const h of g.allHeads) {
-        if (h.batch) set.add(h.batch);
+        for (const term of expandBatches(h.batch)) {
+          set.add(term);
+        }
       }
     }
     return Array.from(set).sort((a, b) => b.localeCompare(a));
@@ -42,7 +45,7 @@ export default function ClusterHeadsClientView({
         const heads = g.allHeads.filter((h) => {
           if (statusFilter === "current" && !h.isCurrent) return false;
           if (statusFilter === "previous" && h.isCurrent) return false;
-          if (selectedBatch !== "all" && h.batch !== selectedBatch) return false;
+          if (selectedBatch !== "all" && !expandBatches(h.batch).includes(selectedBatch)) return false;
           return true;
         });
         return { ...g, filteredHeads: heads };

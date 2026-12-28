@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { ClusterHeadRecord } from "@/lib/services/cluster-heads";
+import { formatBatchDisplay } from "@/lib/batch-utils";
 
 function getInitials(name: string) {
   return name
@@ -80,7 +81,7 @@ export function HeadCard({
         <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
           <div className="flex items-baseline gap-2">
             <span className="label text-muted-foreground">Batch</span>
-            <span className="font-mono text-xs tabular text-foreground">{head.batch}</span>
+            <span className="font-mono text-xs tabular text-foreground">{formatBatchDisplay(head.batch)}</span>
           </div>
 
           {showClusterLink && (
