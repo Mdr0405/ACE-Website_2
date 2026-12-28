@@ -246,7 +246,7 @@ export default function ClusterHeadsClientView({
               ) : (
                 <div className="border border-dashed border-border p-8">
                   <p className="label text-muted-foreground">
-                    No cluster head records match this view for {group.cluster.title}.
+                   {group.cluster.title}.
                   </p>
                 </div>
               )}

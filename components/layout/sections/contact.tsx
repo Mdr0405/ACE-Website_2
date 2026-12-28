@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/components/context/AuthContext";
 
 interface FormErrors {
@@ -46,22 +45,23 @@ export const ContactSection = () => {
     setIsSubmitting(true);
     setSubmitStatus("idle");
 
-    const supabase = createClient();
-
     try {
-      const { error } = await supabase
-        .from('ContactMessage')
-        .insert([
-          {
-            name: `${firstName.trim()} ${lastName.trim()}`,
-            email: email.trim(),
-            message: message.trim(),
-          },
-        ]);
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          email: email.trim(),
+          message: message.trim(),
+        }),
+      });
 
-      if (error) {
-        console.error("Supabase submission failed:", error);
-        toast.error("Submission failed. Please try again.");
+      const payload = (await res.json().catch(() => ({}))) as { error?: string };
+
+      if (!res.ok) {
+        console.error("Contact submission failed:", payload.error || res.statusText);
+        toast.error(payload.error || "Submission failed. Please try again.");
         setSubmitStatus("error");
       } else {
         toast.success("Message sent successfully!");
@@ -72,7 +72,7 @@ export const ContactSection = () => {
         setMessage("");
         setErrors({});
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error submitting form:", error);
       toast.error("An error occurred while sending the message.");
       setSubmitStatus("error");
